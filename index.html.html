@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Petualangan Biodiesel 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet"><style>
+:root{--tx:#3a3560;--gl:rgba(255,255,255,.88);--pk:#ff7fa8;--pu:#7b6cff;--tr:#d9d4ff;--ok:#1f9d63;--no:#d63a64}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--tx:#f1eeff;--gl:rgba(42,36,78,.9);--tr:#4b4580;--ok:#6fe0a8;--no:#ff8fb0}}
+:root[data-theme="dark"]{--tx:#f1eeff;--gl:rgba(42,36,78,.9);--tr:#4b4580;--ok:#6fe0a8;--no:#ff8fb0}
+html,body{margin:0;height:100%;background:#171a33;color:var(--tx);font:600 14px Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;touch-action:manipulation}
+#hud,#scr,.bx{background:var(--gl);backdrop-filter:blur(8px);border-radius:18px;box-shadow:0 4px 18px #5b4bb540}
+#hud,#scr,#pad{position:fixed;z-index:3}
+#hud{left:8px;top:calc(8px + env(safe-area-inset-top,0px));padding:10px 14px;font-size:12px;max-width:250px;line-height:1.5}
+#hud b{color:var(--pu)}#hud .d{opacity:.5;text-decoration:line-through}#hud .cur{color:var(--pu);font-weight:800}
+#scr{right:8px;top:calc(8px + env(safe-area-inset-top,0px));padding:8px 14px;font-weight:800}
+body.cre #hud,body.cre #scr,body.cre #pad{display:none}
+#c{display:none}
+#pad{left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:0 16px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#pad>*{pointer-events:auto}
+@media(hover:hover) and (pointer:fine){#pad{display:none}}
+#pad div{display:grid;grid-template-columns:repeat(3,48px);gap:4px}
+button{font:800 13px Nunito,system-ui,sans-serif;border:0;border-radius:12px;padding:9px 14px;margin:4px 4px 0 0;background:var(--pu);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pk)}button.o{background:#9b97b8}button.s{background:var(--pk)}
+#pad button{width:48px;height:48px;border-radius:50%;padding:0;margin:0;font-size:18px;background:var(--gl);color:var(--pu);backdrop-filter:blur(6px);box-shadow:0 2px 10px #5b4bb540}
+#act{width:80px!important;height:80px!important;background:var(--pk)!important;color:#fff!important;font-size:13px!important}
+#ov{position:fixed;inset:0;background:#2a224a88;display:none;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;z-index:9}
+#ov.cr{background:none;justify-content:flex-end;pointer-events:none}#ov.cr .bx{pointer-events:auto;width:min(300px,100%)}
+@media(max-width:640px){#ov.cr{align-items:flex-end;justify-content:center}#ov.cr .bx{width:100%;max-height:50vh}}
+.bx{max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:16px 20px;line-height:1.5;box-sizing:border-box}
+h3{margin:0 0 6px;color:var(--pu)}
+.bar{height:16px;border-radius:8px;background:var(--tr);overflow:hidden}.bar i{display:block;height:100%;background:#5fd39b}#nd{background:#ff4f82!important}
+input[type=range]{width:100%;accent-color:#7b6cff}input[type=text]{font:inherit;width:100%;padding:7px;box-sizing:border-box;border-radius:10px;border:2px solid var(--tr);background:transparent;color:inherit}
+input[type=color]{width:44px;height:28px;border:0;background:none;padding:0;vertical-align:middle}
+.row{display:flex;align-items:center;justify-content:space-between;margin:3px 0}.ok{color:var(--ok)}.no{color:var(--no)}
+</style></head><body>
+<div id="hud"></div><div id="scr">⭐ Skor: 0</div><canvas id="c" width="320" height="192"></canvas>
+<div id="pad"><div><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div><button id="act">AKSI<br>(E)</button></div>
+<div id="ov"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),C=$('#c'),g=C.getContext('2d'),O=$('#ov');
+const SK=['#f5d0a9','#d9a06f','#a56a43','#6b4228'],HR=['#2b1b10','#6a3b1a','#d6a23a','#c33','#777'],SH=['#3a7bd5','#d94f4f','#4caf50','#f0c030','#8e44ad'],PN=['#2c3e70','#333','#6b4a2b','#556b2f'];
+const HS=['Pendek','Panjang','Hijab','Ikal'],AC=['Tanpa','Kacamata','Topi'];
+let L={name:'Siswa',sk:'#ffe3d1',hr:'#7b6cff',ey:'#46b4ff',ot:'#ff9ec4',hs:1,os:0,ac:0},tm,go=false;
+const R=(c,o,x,y,w,h)=>{c.fillStyle=o;c.fillRect(x,y,w,h)};
+function chr(c,x,y,l,f,a){a=a||{};
+R(c,'#0004',x+1,y+17,10,2);R(c,PN[l.pn],x+2,y+12,3,f?5:4);R(c,PN[l.pn],x+7,y+12,3,f?4:5);
+R(c,SH[l.sh],x+2,y+7,8,6);if(a.coat)R(c,'#fff',x+1,y+7,10,8);
+R(c,SK[l.sk],x,y+8,2,4);R(c,SK[l.sk],x+10,y+8,2,4);if(a.gl){R(c,'#38f',x,y+10,2,3);R(c,'#38f',x+10,y+10,2,3)}
+R(c,SK[l.sk],x+2,y,8,7);
+if(l.hs==0)R(c,HR[l.hr],x+2,y-1,8,3);
+if(l.hs==1){R(c,HR[l.hr],x+1,y-1,10,3);R(c,HR[l.hr],x+1,y+2,2,8);R(c,HR[l.hr],x+9,y+2,2,8)}
+if(l.hs==3)R(c,HR[l.hr],x+1,y-2,10,4);
+if(l.hs==2){R(c,'#eee',x+1,y-1,10,10);R(c,SK[l.sk],x+3,y+2,6,5)}
+R(c,'#000',x+4,y+3,1,1);R(c,'#000',x+7,y+3,1,1);
+if(l.ac==1||a.gg){R(c,'#9cf',x+3,y+2,3,3);R(c,'#9cf',x+6,y+2,3,3);R(c,'#000',x+4,y+3,1,1);R(c,'#000',x+7,y+3,1,1)}
+if(l.ac==2){R(c,'#c33',x+1,y-2,10,3);R(c,'#c33',x+1,y,11,1)}
+if(a.mask)R(c,'#bde',x+3,y+5,6,2)}
+// ===== Data ruang
+const RM=[
+{n:'Gudang Penyimpanan',fl:['#8a7a62','#7d6e57'],wl:'#4a3f35',o:[
+['apd',20,34,28,26,'#e8e8e8','Lemari APD'],['apar',60,38,10,20,'#d22','APAR'],['p3k',80,38,16,14,'#fff','Kotak P3K'],['poster',110,36,40,22,'#2a8','Papan Rambu K3'],
+['koh',170,48,14,18,'#ccc','Botol KOH'],['metanol',200,44,20,26,'#39c','Jeriken Metanol'],['minyak',250,40,30,32,'#6b4a1a','Drum Minyak Jelantah'],
+['alat',30,110,50,24,'#a86','Rak Peralatan'],['budi',150,110,12,18,0,'Pak Budi (Instruktur)']]},
+{n:'Pabrik Biodiesel',fl:['#6d7b86','#62707a'],wl:'#2f3b44',o:[
+['timbang',24,50,28,18,'#ddd','Timbangan Digital'],['ukur',70,50,22,26,'#9cd','Gelas Ukur'],['reaktor',130,44,44,50,'#789','Reaktor + Pemanas + Pengaduk'],
+['corong',210,46,26,40,'#adf','Corong Pisah'],['vakum',180,110,40,26,'#789','Pengering Vakum'],['cuci',260,110,40,26,'#58a','Bak Cuci Biodiesel']]},
+{n:'Laboratorium Uji',fl:['#cfd8dc','#b8c4ca'],wl:'#37474f',o:[
+['t1',30,50,36,22,'#eee','Uji Densitas'],['t2',90,50,36,22,'#eee','Uji Viskositas'],['t3',150,50,36,22,'#eee','Uji Titik Nyala'],['t4',210,50,36,22,'#eee','Uji Bilangan Asam'],['sari',150,120,12,18,0,'Bu Sari (Analis)']]},
+{n:'Lokasi Aplikasi',fl:['#7cb342','#6fa63a'],wl:'#81d4fa',o:[
+['genset',30,60,40,30,'#e8a020','Genset'],['truk',110,100,56,28,'#3a7bd5','Truk Diesel'],['papan',230,44,52,26,'#fff','Papan Informasi Energi'],['ani',220,120,12,18,0,'Pak Ani (Petugas)']]}];
+const MS=['Temui Pak Budi di Gudang.','Pelajari K3: kenakan 4 APD & periksa 5 titik bahaya.','Kumpulkan minyak, metanol, KOH & peralatan.','Buat biodiesel di Pabrik (11 tahap: trans 1 & 2).','Uji kualitas biodiesel di Laboratorium (4 uji).','Kunjungi Lokasi Aplikasi: genset, truk & papan info.','Misi selesai!'];
+const NHZ=5;
+let S;
+function ini(){S={r:0,x:150,y:120,f:0,d:0,a:{},hz:{},inv:{},m:0,st:0,ratio:20,kg:0,T:30,ph:11,w:0,t:{},ap:{},budi:0,mix:0,stir:0,q:1}}
+// ===== Dialog
+const cl=()=>{O.style.display='none';O.className='';S.stir=0;clearInterval(tm)};
+function dlg(t,h,b){clearInterval(tm);O.style.display='flex';O.innerHTML=`<div class=bx><h3>${t}</h3><div id=dh>${h}</div><div id=bt></div></div>`;(b||[['Tutup',cl]]).forEach(([l,f])=>{const e=document.createElement('button');e.textContent=l;e.onclick=f;$('#bt').appendChild(e)})}
+function chk(){let n=S.m;
+if(n==0&&S.budi)n=1;
+if(n==1&&Object.keys(S.a).length==4&&Object.keys(S.hz).length>=NHZ)n=2;
+if(n==2&&S.inv.minyak&&S.inv.metanol&&S.inv.koh&&S.inv.alat)n=3;
+if(n==3&&S.st>=11)n=4;
+if(n==4&&Object.keys(S.t).length==4)n=5;
+if(n==5&&S.ap.genset&&S.ap.truk&&S.ap.papan)n=6;
+if(n!=S.m){S.m=n;if(n==6)setTimeout(fin,300);else dlg('Misi Baru ✔',`Misi sebelumnya selesai!<br><b>${MS[n]}</b>`)}hud()}
+const scr=()=>Object.keys(S.a).length*5+Object.keys(S.hz).length*4+Object.keys(S.inv).length*5+S.st*10+Object.keys(S.t).length*10+Object.keys(S.ap).length*10;
+function hud(){$('#hud').innerHTML=`<b>📍 ${RM[S.r].n}</b>`+MS.slice(0,6).map((m,i)=>`<div class="${i<S.m?'d':i==S.m?'cur':''}">${i<S.m?'✔':'◇'} ${m}</div>`).join('');$('#scr').textContent='⭐ Skor: '+scr()}
+function fin(){dlg('🏆 SERTIFIKAT',`<div style="text-align:center;border:3px double #ff7fa8;border-radius:14px;padding:10px">Diberikan kepada<h3>${L.name}</h3>sebagai <b>Operator Biodiesel Muda</b>.<br>Kamu telah menguasai alat & bahan, K3, transesterifikasi dua tahap (metoksida 80% dan 20%), uji mutu, dan pemanfaatan biodiesel sebagai energi terbarukan.<br><br>Skor akhir: <b>${scr()}</b><br>Terima kasih telah menjaga lingkungan! 🌱</div>`,[['Lanjut menjelajah',cl],['Main lagi',()=>{cl();ini();S.r=0;hud()}]])}
+// ===== Aksi objek
+function heat(t,txt,nx){const h=()=>dlg(t,txt+`<br>Target ±60 °C. Di atas 65 °C metanol mendidih!<h3>${S.T} °C ${S.T>65?'⚠':''}</h3>`,[['Panaskan +5',()=>{S.T+=5;h()}],['Dinginkan −5',()=>{S.T=Math.max(25,S.T-5);h()}],['Lanjut',()=>S.T>=55&&S.T<=65?nx():dlg('Suhu belum sesuai','Suhu harus 55–65 °C.',[['Kembali',h]])]]);h()}
+function num(t,txt,u,v,tg,tol,st,nx){const f=()=>dlg(t,txt+`<h3>${v} ${u}</h3>`,[['+'+st[0],()=>{v+=st[0];f()}],['+'+st[1],()=>{v=Math.round((v+st[1])*10)/10;f()}],['−'+st[1],()=>{v=Math.max(0,Math.round((v-st[1])*10)/10);f()}],['Konfirmasi',()=>Math.abs(v-tg)<=tol?nx():dlg('Belum tepat',`Nilai ${v} ${u}, target ${tg} ${u}.`,[['Ulangi',f]])]]);f()}
+function rx(t,txt,nx){let p=0,T=60,bad=0;const u=()=>{const b=$('#pb');if(b)b.style.width=p+'%';const e=$('#tp');if(e)e.innerHTML='Suhu '+Math.round(T)+' °C '+(T>65?'⚠ metanol menguap!':T<55?'⚠ terlalu dingin':'✔')+' · '+Math.round(p*.6)+'/60 menit'};
+dlg(t,txt+'<div class=bar><i id=pb style=width:0></i></div><h3 id=tp></h3>',[['▶ Mulai reaksi',()=>{clearInterval(tm);S.stir=1;tm=setInterval(()=>{p+=.8;T+=Math.random()*1.6-.8;if(T>65||T<55)bad++;u();if(p>=100){clearInterval(tm);S.stir=0;S.q=Math.max(0,S.q-bad/125*.5);nx()}},100)}],['🔥 +2 °C',()=>{T+=2;u()}],['❄ −2 °C',()=>{T-=2;u()}]]);u()}
+function act(id){
+const need=(c,m)=>{if(!c)dlg('Belum bisa',m);return c};
+const apdOK=()=>Object.keys(S.a).length==4;
+switch(id){
+case 'budi':S.budi=1;dlg('Pak Budi',`Halo, ${L.name}! Biodiesel adalah bahan bakar nabati dari minyak/lemak yang direaksikan dengan metanol dan katalis KOH (transesterifikasi). Hasilnya: <b>metil ester (biodiesel)</b> dan <b>gliserol</b>.<br><br>Urutan belajarmu: K3 → kumpulkan bahan → produksi → uji lab → aplikasi. Jelajahi semua ruangan lewat pintu di sisi kiri/kanan layar. Selamat belajar!`);break;
+case 'apd':{const it=[['coat','Jas laboratorium','melindungi kulit dan pakaian dari percikan bahan kimia'],['gl','Sarung tangan nitril','KOH bersifat korosif dan metanol terserap kulit'],['gg','Kacamata pelindung','mencegah percikan masuk ke mata'],['mask','Masker + respirator','mengurangi uap metanol yang beracun']];
+dlg('Lemari APD','Pilih APD untuk dipakai. Semua wajib dikenakan sebelum bekerja!<br>'+it.map(i=>`<div class=row><span>${S.a[i[0]]?'✅':'⬜'} <b>${i[1]}</b><br><small>${i[2]}</small></span><button onclick="S.a['${i[0]}']=1;act('apd');chk()">Pakai</button></div>`).join(''))}break;
+case 'apar':S.hz.apar=1;dlg('APAR (Alat Pemadam Api Ringan)','Metanol sangat mudah terbakar dan nyalanya hampir tak terlihat. Jika terjadi kebakaran kecil, gunakan APAR dengan cara <b>PASS</b>: Tarik pin, Arahkan nozzle ke pangkal api, Tekan tuas, Sapukan. Jangan gunakan air pada api bahan kimia cair.');chk();break;
+case 'p3k':S.hz.p3k=1;dlg('Kotak P3K & Pencuci Mata','Percikan KOH/metanol pada kulit: bilas air mengalir ≥15 menit. Terkena mata: bilas di pencuci mata dan segera cari bantuan medis. Tertelan: jangan dimuntahkan, segera ke fasilitas kesehatan.');chk();break;
+case 'poster':S.hz.poster=1;dlg('Papan Rambu K3','🔥 Dilarang api terbuka & merokok<br>☠ Bahan beracun (metanol)<br>⚠ Bahan korosif (KOH)<br>👓 Wajib memakai APD<br>Ventilasi harus baik; jangan makan/minum di laboratorium; cuci tangan setelah bekerja; lap tumpahan segera.');chk();break;
+case 'koh':S.hz.koh=1;{const h=S.inv.koh;S.inv.koh=1;dlg('Kalium Hidroksida (KOH)','<b>Fungsi:</b> katalis basa yang mempercepat reaksi.<br><b>Bahaya:</b> KORosif — melukai kulit & mata, bereaksi panas dengan air/metanol, higroskopis (cepat menyerap uap air). Tutup botol rapat dan timbang dengan sendok bersih.'+(h?'':'<br><br>✔ KOH diambil.'))}chk();break;
+case 'metanol':S.hz.metanol=1;{const h=S.inv.metanol;S.inv.metanol=1;dlg('Metanol (CH₃OH)','<b>Fungsi:</b> pereaksi alkohol yang menggantikan gliserol pada trigliserida.<br><b>Bahaya:</b> mudah terbakar, uapnya beracun (merusak saraf mata), titik didih ±64,7 °C sehingga jangan dipanaskan di atas 65 °C.'+(h?'':'<br><br>✔ Metanol diambil.'))}chk();break;
+case 'minyak':{const h=S.inv.minyak;S.inv.minyak=1;dlg('Minyak Jelantah','<b>Fungsi:</b> bahan baku (trigliserida). Limbah dapur yang dimanfaatkan kembali. Minyak harus disaring dan dipanaskan agar bebas air & kotoran; air dan asam lemak bebas berlebih menyebabkan terbentuknya sabun.'+(h?'':'<br><br>✔ Minyak 800 mL diambil.'))}chk();break;
+case 'alat':{const h=S.inv.alat;S.inv.alat=1;dlg('Rak Peralatan','<b>Timbangan digital</b>: menimbang KOH. <b>Gelas ukur</b>: mengukur volume minyak & metanol. <b>Reaktor + hot plate + magnetic stirrer</b>: memanaskan dan mengaduk. <b>Termometer</b>: menjaga suhu 60 °C. <b>Kondensor</b>: mengembunkan uap metanol. <b>Corong pisah</b>: memisahkan gliserol. <b>Bak cuci & pH meter</b>: memurnikan biodiesel. <b>Piknometer, viskometer</b>: uji lab.'+(h?'':'<br><br>✔ Peralatan diambil.'))}chk();break;
+case 'timbang':if(!need(apdOK()&&S.inv.alat&&S.inv.koh,'Kenakan 4 APD dan ambil KOH + peralatan dulu!'))break;
+if(S.st!=1)return dlg('Timbangan',S.st<1?'Ukur volume minyak dulu di Gelas Ukur.':'KOH sudah ditimbang.');
+num('Timbang KOH','Katalis KOH ±1% dari massa minyak (untuk 500 mL ≈ <b>5,0 g</b>). Pakai sendok bersih; KOH korosif!','g',0,5,.05,[1,.1],()=>{S.kg=5;S.st=2;dlg('Bagus!','KOH 5,0 g tepat. Selanjutnya ukur metanol di Gelas Ukur.')});break;
+case 'ukur':if(!need(apdOK(),'Pakai APD lengkap dulu!'))break;
+if(S.st==0)return num('Ukur Volume Minyak','Ukur <b>V minyak = 500 mL</b> minyak jelantah yang sudah disaring. Volume ini juga dipakai menghitung air cuci (30% V minyak).','mL',0,500,5,[100,10],()=>{S.st=1;dlg('Bagus!','V minyak = 500 mL. Sekarang timbang KOH di Timbangan.')});
+if(S.st==2)return num('Buat Katalis Metoksida','Ukur metanol ±20% dari V minyak = <b>100 mL</b>, lalu larutkan 5,0 g KOH sampai larut menjadi <b>kalium metoksida</b>. Kerjakan di ruang berventilasi, jauh dari api!','mL',0,100,3,[10,1],()=>{S.st=3;dlg('Metoksida siap','Metoksida dibagi dua: <b>80%</b> (80 mL) untuk transesterifikasi tahap 1 dan <b>20%</b> (20 mL) untuk tahap 2. Lanjut ke Reaktor.')});
+dlg('Gelas Ukur','Takaran sudah ditentukan. Ikuti tahapan di stasiun berikutnya.');break;
+case 'reaktor':if(!need(apdOK(),'Pakai APD lengkap!'))break;
+if(S.st==3){S.T=30;return heat('Tahap 1: Panaskan Minyak','Masukkan minyak ke dalam reaktor biodiesel, <b>pasang kondensor</b> (mengembunkan uap metanol), lalu panaskan sambil diaduk.',()=>{S.st=4;dlg('Suhu 60 °C tercapai','Klik reaktor lagi untuk memasukkan metoksida 80%.')})}
+if(S.st==4)return rx('Transesterifikasi Tahap 1','Masukkan katalis metoksida <b>80%</b> (80 mL), hitung waktu awal reaksi (trans 1), pertahankan <b>60 °C selama 1 jam</b>. Jaga suhu 55–65 °C!',()=>{S.st=5;dlg('Trans 1 selesai ✔','Masukkan ke Corong Pisah dan diamkan sampai terbentuk 2 fasa.')});
+if(S.st==6){S.T=40;return heat('Tahap 2: Panaskan Fasa Biodiesel','Fasa biodiesel dipanaskan kembali sampai 60 °C.',()=>{S.st=7;dlg('Siap','Klik reaktor lagi untuk memasukkan metoksida 20%.')})}
+if(S.st==7)return rx('Transesterifikasi Tahap 2','Masukkan katalis metoksida <b>20%</b> (20 mL), hitung awal reaksi (trans 2), pertahankan <b>60 °C selama 1 jam</b>.',()=>{S.st=8;dlg('Trans 2 selesai ✔','Masukkan ke Corong Pisah, diamkan sampai 2 fasa, lalu pisahkan gliserol (jumlahnya lebih sedikit).')});
+dlg('Reaktor',S.st<3?'Selesaikan persiapan: ukur minyak, timbang KOH, buat metoksida.':'Selesaikan langkah di stasiun lain sesuai urutan.');break;
+case 'corong':if(S.st!=5&&S.st!=8)return dlg('Corong Pisah',S.st<5?'Belum ada campuran reaksi untuk dipisahkan.':'Tidak ada yang perlu dipisahkan sekarang.');
+dlg('Pemisahan Gliserol '+(S.st==5?1:2),'Diamkan sampai 2 fasa: <b>atas biodiesel</b>, <b>bawah gliserol</b>.'+(S.st==8?' (Gliserol kali ini lebih sedikit.)':'')+' Buka keran, lalu <b>tutup tepat di batas fasa</b> (zona hijau).<div class=bar style="position:relative"><i id=nd style="position:absolute;width:6px;left:0"></i><b style="position:absolute;left:55%;width:15%;height:100%;background:#4caf5088"></b></div>',[['Buka keran',()=>{let p=0,v=2;clearInterval(tm);tm=setInterval(()=>{p+=v;if(p>=96||p<=0)v=-v;$('#nd').style.left=p+'%'},40);window._p=()=>p}],['Tutup keran',()=>{if(!window._p)return;const p=window._p();clearInterval(tm);window._p=0;if(p>=55&&p<=70){S.st++;dlg('Tepat! ✔','Gliserol terpisah.'+(S.st==6?' Lanjut tahap 2: panaskan kembali fasa biodiesel di Reaktor.':' Lanjut ke pencucian.'));chk()}else{S.q=Math.max(0,S.q-.1);dlg('Meleset','Biodiesel ikut terbuang atau gliserol tersisa. Coba lagi.',[['Ulangi',()=>act('corong')]])}}]]);break;
+case 'cuci':if(S.st!=9)return dlg('Bak Cuci',S.st<9?'Pisahkan gliserol dua kali dulu.':'Sudah dicuci.');
+{const cc=()=>dlg('Pencucian',`Cuci dengan air hangat <b>50 °C</b>, volume tiap cucian <b>30% V minyak = 150 mL</b>. Aduk <b>perlahan</b> (agar tidak membentuk emulsi), pisahkan air cuci setelah terbentuk 2 fasa, sampai air cucian jernih dan pH 7.<br>Cucian: ${S.w}/3 | pH air cucian: <b>${S.ph.toFixed(1)}</b>`,S.w<3?[['Cuci 150 mL air 50 °C (aduk pelan)',()=>{S.w++;S.ph=[11,9.2,8,7][S.w];cc()}]]:[['Lanjut ke pengeringan',()=>{S.st=10;dlg('Pencucian selesai','Air cucian jernih, pH 7. Selanjutnya pengeringan vakum.')}]]);cc()}break;
+case 'vakum':if(S.st!=10)return dlg('Pengering Vakum',S.st<10?'Cuci biodiesel dulu.':'Biodiesel sudah kering.');
+dlg('Pengeringan Vakum','Panaskan biodiesel hasil cucian pada <b>100 °C selama 30 menit</b> dengan vakum untuk menguapkan sisa air dan metanol.<div class=bar><i id=pb style=width:0></i></div>',[['Mulai vakum 100 °C',()=>{let p=0;clearInterval(tm);tm=setInterval(()=>{p+=2;const b=$('#pb');if(b)b.style.width=p+'%';if(p>=100){clearInterval(tm);S.st=11;S.inv.bio=1;dlg('Biodiesel jadi! 🎉','Biodiesel jernih berhasil dibuat. Bawa sampel ke Laboratorium untuk diuji.');chk()}},60)}]]);break;
+case 't1':case 't2':case 't3':case 't4':{const T={t1:['Densitas','kg/m³',875,35,850,890,'850–890',1],t2:['Viskositas kinematik','mm²/s',4.5,4,2.3,6,'2,3–6,0',1],t3:['Titik nyala','°C',140,-80,100,999,'min. 100',1],t4:['Bilangan asam','mg KOH/g',0.2,.8,0,.5,'maks. 0,5',1]}[id],q=S.q;
+if(!S.inv.bio)return dlg('Lab','Belum ada sampel biodiesel. Selesaikan produksi dulu.');
+if(S.t[id])return dlg(T[0],'Uji ini sudah selesai.');
+const v=T[2]+(1-q)*T[3],pass=v>=T[4]&&v<=T[5],vs=v.toFixed(id=='t4'?2:id=='t2'?1:0);
+dlg('Uji '+T[0],`Alat dijalankan sesuai prosedur SOP. Hasil ukur: <h3>${vs} ${T[1]}</h3>Batas SNI: ${T[6]} ${T[1]}.<br>Bagaimana penilaianmu?`,[['Lulus',()=>jd(id,pass,1)],['Tidak lulus',()=>jd(id,pass,0)]])}break;
+case 'sari':dlg('Bu Sari','Biodiesel diuji: <b>densitas</b> (piknometer), <b>viskositas</b> (viskometer), <b>titik nyala</b> (keselamatan penyimpanan) dan <b>bilangan asam</b> (sisa asam lemak penyebab korosi). Bandingkan hasil dengan standar SNI, lalu nilai!');break;
+case 'genset':{const h=n=>{S.ap.genset=1;S.gs=n;dlg('Genset '+['B0','B30','B100'][n],['B0: solar murni (fosil).','B30: 30% biodiesel + 70% solar, program mandatori Indonesia untuk mengurangi impor solar.','B100: biodiesel murni, emisi jelaga lebih rendah, namun perlu penyesuaian mesin.'][n]+'<br>Lampu menyala! 💡');chk()};dlg('Genset','Pilih bahan bakar:',[['B0',()=>h(0)],['B30',()=>h(1)],['B100',()=>h(2)]])}break;
+case 'truk':S.ap.truk=1;dlg('Truk Diesel','Mesin diesel dapat memakai campuran biodiesel (B30). Biodiesel dapat diperbarui, mudah terurai, mengandung oksigen sehingga pembakaran lebih bersih, dan bisa dipakai di truk, bus, kapal, alat berat pertanian, hingga mesin pompa air.');chk();break;
+case 'papan':S.ap.papan=1;dlg('Energi Terbarukan','🌱 Minyak jelantah → biodiesel mengurangi limbah.<br>🌍 Siklus karbon lebih tertutup, emisi gas rumah kaca berkurang.<br>🧼 Gliserol → sabun/kosmetik.<br>🌾 Petani: bahan bakar traktor dan pompa air mandiri.<br>⚠ Jangan membuang jelantah ke saluran air!');chk();break;
+case 'ani':dlg('Pak Ani','Dengan biodiesel, desa bisa mandiri energi. Coba genset, truk, dan papan informasi!');break}}
+function jd(id,pass,ans){if(!!ans==pass){S.t[id]=1;dlg('Penilaian benar ✔','Hasil dibaca dengan tepat.');
+if(Object.keys(S.t).length==4&&S.q<.65){S.t={};S.st=0;S.kg=0;S.T=30;S.ph=11;S.w=0;S.q=1;S.inv.bio=0;dlg('Kualitas tidak lulus ✘','Suhu reaksi atau pemisahan gliserol kurang terjaga sehingga reaksi tidak sempurna. Ulangi produksi di Pabrik sesuai tahapan.');}chk()}
+else dlg('Kurang tepat ✘','Bandingkan lagi angka hasil dengan batas SNI.')}
+// ===== Input & loop
+const K={};let mob={};
+addEventListener('keydown',e=>{if(O.style.display=='flex')return;K[e.key]=1;if(e.key=='e'||e.key==' ')interact()});addEventListener('keyup',e=>K[e.key]=0);
+document.querySelectorAll('[data-d]').forEach(b=>{const d=b.dataset.d,on=e=>{e.preventDefault();mob[d]=1},off=()=>mob[d]=0;b.onpointerdown=on;b.onpointerup=b.onpointerleave=off});
+$('#act').onclick=()=>interact();
+const near=()=>RM[S.r].o.find(o=>S.x+6>o[1]-10&&S.x+6<o[1]+o[3]+10&&S.y+14>o[2]-6&&S.y+14<o[2]+o[4]+14);
+function interact(){if(O.style.display=='flex'||!go)return;const o=near();if(o)act(o[0])}
+let fr=0;
+function loop(){fr++;if(go&&O.style.display!='flex'){let dx=0,dy=0;if(K.ArrowLeft||K.a||mob.l)dx=-1;if(K.ArrowRight||K.d||mob.r)dx=1;if(K.ArrowUp||K.w||mob.u)dy=-1;if(K.ArrowDown||K.s||mob.d)dy=1;
+S.x+=dx*1.6;S.y+=dy*1.6;S.y=Math.max(34,Math.min(172,S.y));if(dx||dy)S.f=(fr>>3)&1;
+const r=S.r;if(S.x<-4){if(r>0){S.r--;S.x=304;hud()}else S.x=-4}if(S.x>308){if(r<3){S.r++;S.x=0;hud()}else S.x=308}}
+draw();requestAnimationFrame(loop)}
+const H=(a,b)=>((a*73856093^b*19349663)>>>0)%97;
+const ob=(x,y,w,h,c)=>{R(g,'#1a1a2a',x-1,y-1,w+2,h+2);R(g,c,x,y,w,h);R(g,'#0003',x,y+h-3,w,3);R(g,'#fff5',x+1,y+1,w-2,2)};
+const gl=(x,y,r,c,a)=>{g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.globalAlpha=1};
+const NP={budi:{sk:'#d9a06f',hr:'#8a8a8a',ey:'#3a2a1a',ot:'#4caf50',hs:0,os:0,ac:0},sari:{sk:'#f5d0a9',hr:'#2b1b10',ey:'#46b4ff',ot:'#f0c030',hs:2,os:0,ac:1},ani:{sk:'#a56a43',hr:'#2b1b10',ey:'#3a2a1a',ot:'#d94f4f',hs:0,os:2,ac:0}};
+function chr2(c,x,y,l,f,a){chr(c,x,y,l,f,a);R(c,'#0002',x+2,y+11,8,2);R(c,'#e5737366',x+3,y+5,2,1);R(c,'#e5737366',x+7,y+5,2,1);R(c,'#fff3',x+3,y+7,2,1)}
+function bg(m){const r=S.r,t=fr;
+for(let y=0;y<12;y++)for(let x=0;x<20;x++){const px=x*16,py=y*16;R(g,m.fl[(x+y)&1],px,py,16,16);R(g,'#0002',px,py,16,1);R(g,'#0002',px,py,1,16);if(H(x,y)%4==0)R(g,'#fff2',px+4+H(y,x)%8,py+5,2,1)}
+if(r<3){R(g,m.wl,0,0,320,32);for(let x=0;x<320;x+=32){R(g,'#fff1',x+2,3,28,20);R(g,'#0003',x,0,1,26)}R(g,'#0006',0,26,320,6);R(g,'#fff2',0,26,320,1)}
+if(r==0){R(g,'#1a1a2a',8,3,30,22);R(g,'#9fd8ff',10,5,26,18);R(g,'#fff',22,5,2,18);R(g,'#fff',10,13,26,2);g.globalAlpha=.13;g.fillStyle='#ffe9a0';g.beginPath();g.moveTo(10,28);g.lineTo(36,28);g.lineTo(90,160);g.lineTo(30,160);g.fill();g.globalAlpha=1;for(let i=0;i<8;i++)R(g,'#fff9',30+((i*29+t/3)%60),40+(i*23+t/5)%110,1,1);R(g,'#222',99,0,2,8);R(g,'#ffd54f',94,8,12,4);gl(100,16,18,'#ffd54f',.12);R(g,'#222',230,0,2,8);R(g,'#ffd54f',225,8,12,4);gl(231,16,18,'#ffd54f',.12);ob(284,132,24,24,'#a0713a');ob(262,142,20,20,'#b78246');ob(290,112,18,20,'#a0713a');for(let x=0;x<320;x+=16)R(g,x%32?'#222':'#fbc02d',x,180,16,5)}
+if(r==1){R(g,'#1a1a2a',0,7,320,10);R(g,'#8fa3b0',0,8,320,7);R(g,'#fff5',0,9,320,1);for(let x=0;x<320;x+=64)R(g,'#556',x,6,4,12);R(g,'#8fa3b0',300,16,6,14);R(g,'#fff',20,18,10,10);R(g,'#d32f2f',25,20,1,5);for(let i=0;i<4;i++)gl(303+Math.sin(t/9+i)*3,14-((t/3+i*9)%24),3+i,'#fff',.35-i*.06);R(g,S.stir&&(t>>3)&1?'#f44':'#600',60,18,6,6);for(let x=0;x<320;x+=16)R(g,x%32?'#222':'#fbc02d',x,180,16,5)}
+if(r==2){R(g,'#2e7d32',20,6,16,16);R(g,'#fff',27,8,2,12);R(g,'#fff',22,13,12,2);R(g,'#1a1a2a',99,3,82,22);R(g,'#1b4332',101,5,78,18);R(g,'#fff8',106,10,30,1);R(g,'#fff8',106,15,44,1);R(g,'#fff8',150,10,16,1);R(g,'#fff',278,4,16,16);R(g,'#1a1a2a',277,3,18,1);g.strokeStyle='#222';g.beginPath();g.moveTo(286,12);g.lineTo(286+Math.cos(t/30)*5,12+Math.sin(t/30)*5);g.moveTo(286,12);g.lineTo(286+Math.cos(t/360)*3,12+Math.sin(t/360)*3);g.stroke()}
+if(r==3){['#4fb3f0','#6cc4f5','#8bd3f8','#b0e3fa'].forEach((c,i)=>R(g,c,0,i*7,320,7));gl(290,14,10,'#fff59d',.35);R(g,'#ffe566',284,8,12,12);for(let i=0;i<3;i++){const cx=((t/8+i*120)%380)-40;R(g,'#fff',cx,6+i*5,30,7);R(g,'#fff',cx+6,2+i*5,18,6)}for(let x=0;x<320;x+=2)R(g,'#4e8a34',x,22-(Math.sin(x/30)*3+3),2,10);for(const x of[20,90,160,250,300]){R(g,'#5d3a1a',x,14,4,14);R(g,'#2e7d32',x-6,4,16,12);R(g,'#43a047',x-4,2,12,7);R(g,'#66bb6a',x-2,2,5,3)}for(let i=0;i<40;i++)R(g,'#3a7a22',(i*37)%320,40+(i*53)%120,1,3+((t/20+i)|0)%2);R(g,'#6d6d6d',0,164,320,28);R(g,'#8d8d8d',0,164,320,2);for(let i=0;i<8;i++)R(g,'#eee',i*44+10,177,22,2);for(let x=0;x<320;x+=20){R(g,'#8d6e63',x,30,2,10);R(g,'#a1887f',x,32,20,2)}}}
+function od(o){const[id,x,y,w,h]=o,t=fr;switch(id){
+case 'apd':ob(x,y,w,h,'#dfe6ea');R(g,'#0004',x+w/2,y+2,1,h-4);R(g,'#789',x+w/2-3,y+h/2,2,4);R(g,'#789',x+w/2+2,y+h/2,2,4);R(g,'#3a7bd5',x+3,y+4,6,5);R(g,'#fff',x+17,y+4,7,9);R(g,'#8cf',x+4,y+14,5,3);break;
+case 'apar':ob(x,y+4,w,h-4,'#d32f2f');R(g,'#222',x+2,y,6,5);R(g,'#ffd54f',x+2,y+9,6,5);R(g,'#222',x+8,y+2,3,10);break;
+case 'p3k':ob(x,y,w,h,'#fafafa');R(g,'#d32f2f',x+6,y+3,2,8);R(g,'#d32f2f',x+3,y+6,8,2);break;
+case 'poster':ob(x,y,w,h,'#1b7f4b');R(g,'#d32f2f',x+4,y+4,10,10);R(g,'#fff',x+6,y+8,6,2);R(g,'#ffd54f',x+18,y+4,10,10);R(g,'#222',x+22,y+6,2,5);R(g,'#2979ff',x+31,y+4,7,10);break;
+case 'koh':ob(x+2,y+5,w-4,h-5,'#eceff1');R(g,'#222',x+4,y,6,6);R(g,'#e53935',x+3,y+8,w-6,6);break;
+case 'metanol':ob(x,y+3,w,h-3,'#1e88e5');R(g,'#0d47a1',x+3,y,6,5);R(g,'#fff',x+5,y+10,10,9);R(g,'#e53935',x+8,y+12,4,5);break;
+case 'minyak':ob(x,y,w,h,'#7a5320');for(let i=6;i<h;i+=10)R(g,'#3e2a10',x,y+i,w,2);R(g,'#ffcc33',x+6,y+4,4,10+((t>>5)&3));break;
+case 'alat':ob(x,y,w,h,'#a77b4d');R(g,'#5d4037',x,y+11,w,2);R(g,'#99eeff',x+6,y+3,6,8);R(g,'#f9a',x+18,y+5,5,6);R(g,'#ffeb3b',x+32,y+4,7,7);R(g,'#ddd',x+8,y+15,8,7);R(g,'#bbb',x+28,y+16,12,5);break;
+case 'timbang':ob(x,y+6,w,h-6,'#37474f');R(g,'#cfd8dc',x+3,y,22,5);R(g,'#0b2e13',x+4,y+9,20,7);g.font='6px monospace';g.fillStyle='#69f0ae';g.fillText(S.kg.toFixed(1),x+6,y+15);break;
+case 'ukur':{const e=S.st>=2?0:8;ob(x+5,y,12,h,'#cfe9ff');R(g,'#ffd54f',x+6,y+10+e,10,h-10-e);for(let i=3;i<h;i+=4)R(g,'#0006',x+5,y+i,4,1);R(g,'#546e7a',x+2,y+h-3,18,3)}break;
+case 'reaktor':{R(g,'#1a1a2a',x-1,y-1,w+2,h+2);R(g,'#607d8b',x,y+12,w,h-18);R(g,'#90a4ae',x+2,y+12,w-4,3);R(g,'#263238',x+6,y+18,w-12,24);const lv=S.st>=5?14:20;R(g,S.st>=5?'#8d5a1f':'#e0b040',x+6,y+18+(24-lv),w-12,lv);if(S.stir||S.st==3)for(let i=0;i<5;i++)R(g,'#fff9',x+9+i*6,y+38-((t*(i+2)/4)%22),2,2);R(g,'#37474f',x+14,y,16,12);R(g,'#ff7043',x+18,y+2,8,3);R(g,'#cfd8dc',x+21+(S.stir?((t>>1)&1)*2-1:0),y+12,2,22);R(g,'#546e7a',x+4,y+h-6,8,6);R(g,'#546e7a',x+w-12,y+h-6,8,6);R(g,S.st==3&&(t>>3&1)?'#ff3d00':'#4e342e',x+8,y+h-9,w-16,3);if(S.st==3)gl(x+w/2,y+h-6,16,'#ff5722',.18)}break;
+case 'corong':{for(let i=0;i<22;i++){const ww=Math.max(4,w-i);R(g,i<10?'#e0b040':(S.st>=6?'#e0b040':'#8d5a1f'),x+(w-ww)/2,y+i,ww,1);R(g,'#fff6',x+(w-ww)/2,y+i,1,1)}R(g,'#546e7a',x+w/2-1,y+22,3,10);R(g,'#d32f2f',x+w/2-5,y+26,10,2);R(g,'#455a64',x+w/2-1,y+32,3,h-32);R(g,'#455a64',x,y+h-3,w,3)}break;
+case 'cuci':ob(x,y+6,w,h-6,'#1565c0');R(g,'#4fc3f7',x+3,y+8,w-6,6);R(g,'#fff7',x+6+((t>>3)%24),y+10,6,1);R(g,'#90a4ae',x+w-8,y,3,8);if(t%40<20)R(g,'#4fc3f7',x+w-8,y+8+t%20/2,2,2);break;
+case 't1':case 't2':case 't3':case 't4':ob(x,y+8,w,h-8,'#eceff1');if(id=='t1'){R(g,'#99eeff',x+14,y,8,10);R(g,'#455a64',x+6,y+10,24,3)}if(id=='t2'){R(g,'#cfe9ff',x+16,y-4,4,14);R(g,'#e0b040',x+17,y+2+((t>>3)%6),2,3)}if(id=='t3'){R(g,'#ff9800',x+16,y+2-((t>>2)&1),4,6);R(g,'#ffeb3b',x+17,y+4,2,3);R(g,'#555',x+12,y+9,12,3)}if(id=='t4'){R(g,'#cfe9ff',x+8,y-6,4,16);R(g,'#ce93d8',x+14,y+2,8,8)}R(g,S.t[id]?'#4caf50':'#f44',x+w-8,y+12,5,5);gl(x+w-5,y+14,6,S.t[id]?'#4caf50':'#f44',.25);break;
+case 'genset':ob(x,y+6,w,h-6,'#f9a825');for(let i=0;i<4;i++)R(g,'#0004',x+4,y+12+i*4,18,2);R(g,'#555',x+w-6,y-4,4,10);R(g,'#222',x+4,y+h-3,6,4);R(g,'#222',x+w-10,y+h-3,6,4);R(g,S.gs!=null?'#fff59d':'#555',x+6,y-6,8,8);if(S.gs!=null){gl(x+10,y-2,20,'#fff59d',.25);for(let i=0;i<3;i++)gl(x+w-4+Math.sin(t/8+i)*2,y-8-((t/3+i*8)%22),2+i,'#999',.4)}break;
+case 'truk':ob(x+18,y+4,w-18,h-10,'#eceff1');R(g,'#43a047',x+24,y+9,20,7);g.font='6px monospace';g.fillStyle='#fff';g.fillText('B30',x+28,y+15);ob(x,y+10,18,h-16,'#1e88e5');R(g,'#bde',x+3,y+12,10,6);for(const wx of[x+4,x+w-14]){R(g,'#111',wx,y+h-10,10,10);R(g,'#999',wx+3+((t>>2)&1),y+h-7,3,3)}break;
+case 'papan':R(g,'#5d4037',x+6,y+h,4,10);R(g,'#5d4037',x+w-10,y+h,4,10);ob(x,y,w,h,'#fffde7');R(g,'#43a047',x+5,y+5,10,8);R(g,'#2e7d32',x+9,y+5,1,8);R(g,'#fdd835',x+30,y+5,10,10);g.font='5px monospace';g.fillStyle='#333';g.fillText('ENERGI',x+4,y+22);break}}
+function draw(){const m=RM[S.r],t=fr;bg(m);
+const it=m.o.map(o=>({y:o[2]+o[4],f:()=>{if(o[5])od(o);else{chr2(g,o[1],o[2]+Math.sin(t/20)*.6,NP[o[0]],(t>>4)&1,{coat:o[0]!='ani'});if((o[0]=='budi'&&!S.budi)||(o[0]=='sari'&&S.inv.bio&&S.m==4)||(o[0]=='ani'&&S.m==5)){R(g,'#ffcc33',o[1]+4,o[2]-9+Math.sin(t/6)*2,4,5);R(g,'#ffcc33',o[1]+4,o[2]-3+Math.sin(t/6)*2,4,2)}}}}));
+it.push({y:S.y+17,f:()=>chr2(g,S.x,S.y+(S.f?-1:0),L,S.f,S.a)});it.sort((a,b)=>a.y-b.y).forEach(i=>i.f());
+const v=g.createRadialGradient(160,96,70,160,96,210);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,20,.5)');g.fillStyle=v;g.fillRect(0,0,320,192);
+if(S.r==0){g.fillStyle='rgba(255,170,60,.06)';g.fillRect(0,0,320,192)}
+const a=.5+Math.sin(t/12)*.3;if(S.r<3){g.globalAlpha=a;R(g,'#ffcc33',316,92,4,36);g.globalAlpha=1}if(S.r>0){g.globalAlpha=a;R(g,'#ffcc33',0,92,4,36);g.globalAlpha=1}
+const o=near();if(o){g.font='8px monospace';const w=g.measureText(o[6]).width+8,lx=Math.max(1,Math.min(319-w,S.x-w/2));g.fillStyle='#1a1a2add';g.fillRect(lx,S.y-20,w,11);g.fillStyle='#ffcc33';g.fillRect(lx,S.y-20,w,1);g.fillText(o[6],lx+4,S.y-12)}}
+function draw0(){const m=RM[S.r];
+for(let y=0;y<12;y++)for(let x=0;x<20;x++)R(g,m.fl[(x+y)&1],x*16,y*16,16,16);
+R(g,m.wl,0,0,320,32);for(let x=0;x<320;x+=16)R(g,'#0003',x,28,1,4);
+if(S.r==3){R(g,'#81d4fa',0,0,320,28);R(g,'#ffe566',280,4,16,16);R(g,'#fff',(fr/6%340)-20,8,24,8);R(g,'#fff',((fr/6+150)%340)-20,14,20,6)}
+else{R(g,'#7ec0e8',10,6,24,16);R(g,'#fff',20,6,2,16)}
+if(S.r==0)R(g,'#5b4a3a',0,32,320,3);
+m.o.forEach(o=>{const[id,x,y,w,h,c,n]=o;if(!c){chr(g,x,y,{sk:1,hr:4,hs:0,sh:2,pn:0,ac:id=='sari'?1:0},(fr>>4)&1,{coat:id!='ani'});return}
+R(g,'#0004',x+2,y+h-2,w,4);R(g,c,x,y,w,h);R(g,'#0003',x,y+h-4,w,4);R(g,'#fff6',x+2,y+2,w-4,3);
+if(id=='reaktor'){R(g,'#456',x+6,y+10,32,34);R(g,'#c8a04a',x+8,y+22+(S.st>=5?8:0),28,20-(S.st>=5?8:0));if(S.stir||S.st==3)for(let i=0;i<4;i++)R(g,'#fff8',x+12+i*6,y+34-((fr*(i+1)/3)%24),3,3)}
+if(id=='genset'&&S.gs!=null){R(g,(fr>>3)&1?'#ff0':'#fa0',x+4,y-10,8,8);R(g,'#999',x+26,y-12-((fr/4)%8),4,4)}
+if(id=='truk'){R(g,'#222',x+6,y+24,10,8);R(g,'#222',x+38,y+24,10,8);R(g,'#bde',x+42,y+4,10,8)}
+if(id=='t1'||id=='t2'||id=='t3'||id=='t4')R(g,S.t[id]?'#4caf50':'#f44',x+14,y+6,8,6);
+if(id=='apd')R(g,'#38f',x+4,y+6,8,10)});
+// pemain
+const p=S.f;chr(g,S.x,S.y,L,p,S.a);
+const o=near();if(o){g.font='8px monospace';g.fillStyle='#000a';const w=g.measureText(o[6]).width+6;g.fillRect(Math.max(0,Math.min(320-w,S.x-w/2)),S.y-18,w,10);g.fillStyle='#ffcc33';g.fillText(o[6],Math.max(3,Math.min(323-w,S.x-w/2+3)),S.y-10)}
+g.font='8px monospace';g.fillStyle='#ffcc33';if(S.r<3)g.fillText('▶',308,100+((fr>>4)&1)*2);if(S.r>0)g.fillText('◀',2,100+((fr>>4)&1)*2)}
+// ===== Pembuat karakter
+function cre(){go=false;ini();document.body.classList.add('cre');O.className='cr';O.style.display='flex';
+O.innerHTML=`<div class=bx><h3>Buat Karaktermu</h3><div>Nama</div><input type=text id=nm value="Rani" maxlength=14><div id=cs></div><button class=s id=st>Mulai Petualangan ▶</button></div>`;
+const cs=$('#cs');
+[['Gaya rambut','hs',['Pendek','Kucir Dua','Ekor Kuda','Panjang']],['Pakaian','os',['Jas Lab','Seragam','Kasual']],['Aksesori','ac',['Tanpa','Kacamata','Telinga Kucing','Pita']]].forEach(([l,k,a])=>{
+cs.insertAdjacentHTML('beforeend',`<div>${l}</div>`);const d=document.createElement('div');
+a.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.className=L[k]==i?'':'o';b.onclick=()=>{L[k]=i;[...d.children].forEach((c,j)=>c.className=j==i?'':'o')};d.append(b)});cs.append(d)});
+cs.insertAdjacentHTML('beforeend','<div>Warna kulit</div>');const sd=document.createElement('div');
+['#ffe3d1','#f6c9a8','#d9a074','#a8734d'].forEach(c=>{const b=document.createElement('button');b.style.cssText='background:'+c+';width:36px;height:30px';b.onclick=()=>L.sk=c;sd.append(b)});cs.append(sd);
+[['Warna rambut','hr'],['Warna mata','ey'],['Warna pakaian','ot']].forEach(([l,k])=>cs.insertAdjacentHTML('beforeend',`<div>${l} <input type=color value="${L[k]}" data-k="${k}"></div>`));
+cs.oninput=e=>{if(e.target.dataset.k)L[e.target.dataset.k]=e.target.value};
+$('#st').onclick=()=>{L.name=$('#nm').value.trim()||'Siswa';go=true;document.body.classList.remove('cre');cl();hud();dlg('Selamat datang!',`Halo, <b>${L.name}</b>! Gerakkan karakter dengan WASD / panah atau tombol layar. Dekati objek lalu tekan <b>E / AKSI</b>. Mulailah dengan menemui <b>Pak Budi</b>.`)}}
+</script>
+<script>
+$('#c').style.display='none';
+const rd=new THREE.WebGLRenderer({antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+const wrap=document.createElement('div');wrap.style.cssText='position:fixed;inset:0;z-index:0';$('#pad').before(wrap);wrap.appendChild(rd.domElement);rd.domElement.style.cssText='width:100%;height:100%;display:block';
+const nl=document.createElement('div');nl.style.cssText='position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--gl);color:var(--tx);backdrop-filter:blur(8px);border-radius:16px;padding:10px 18px;font:800 14px Nunito,system-ui,sans-serif;box-shadow:0 4px 18px #5b4bb540;display:none;white-space:nowrap;cursor:pointer;z-index:2';nl.onclick=()=>interact();wrap.appendChild(nl);
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1.6,.1,100);
+function rs(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=Math.min(80,50*Math.max(1,1.2/cam.aspect));cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o||{}));
+const A=(p,m,x,y,z)=>{m.position.set(x,y,z);p.add(m);return m};
+const bx=(p,w,h,d,c,x,y,z,o)=>A(p,new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o)),x,y,z);
+const cy=(p,a,b,h,c,x,y,z,o)=>A(p,new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,16),M(c,o)),x,y,z);
+const sp=(p,r,c,x,y,z,o)=>A(p,new THREE.Mesh(new THREE.SphereGeometry(r,12,10),M(c,o)),x,y,z);
+const GL={transparent:true,opacity:.5,roughness:.1};
+function mk(l,coat){const G=new THREE.Group(),u=G.userData,sk=l.sk,hr=l.hr,os=l.os,pn=os==2?'#5a6fb0':'#3b3f73';
+const lim=(x,y,c,w,h)=>{const q=new THREE.Group();q.position.set(x,y,0);bx(q,w,h,.28,c,0,-h/2,0);G.add(q);return q};
+u.lL=lim(-.2,.7,pn,.3,.7);u.lR=lim(.2,.7,pn,.3,.7);[u.lL,u.lR].forEach(q=>bx(q,.33,.14,.38,'#fff',0,-.63,.04));
+bx(G,.82,.85,.46,l.ot,0,1.12,0);
+if(os==0){u.coat=bx(G,.92,1,.54,'#f4f4f4',0,1.02,0);bx(G,.16,.5,.02,l.ot,0,1.2,.28)}else{u.coat=bx(G,.92,1,.54,'#f4f4f4',0,1.02,0);u.coat.visible=!!coat;if(os==1){bx(G,.9,.36,.54,pn,0,.76,0);bx(G,.14,.12,.04,'#ff5577',0,1.5,.25)}else bx(G,.5,.08,.04,'#fff',0,1.5,.24)}
+const sl=os==0?.62:.3,sc2=os==0?'#f4f4f4':l.ot;
+u.aL=lim(-.55,1.5,sk,.22,.75);u.aR=lim(.55,1.5,sk,.22,.75);[u.aL,u.aR].forEach(a=>bx(a,.27,sl,.31,sc2,0,-sl/2,0));
+u.gl=[bx(u.aL,.27,.28,.3,'#3a7bd5',0,-.62,0),bx(u.aR,.27,.28,.3,'#3a7bd5',0,-.62,0)];u.gl.forEach(q=>q.visible=false);
+bx(G,.7,.68,.62,sk,0,1.85,0);
+[-1,1].forEach(s=>{bx(G,.16,.2,.02,'#fff',s*.17,1.85,.32);bx(G,.12,.17,.02,l.ey,s*.17,1.85,.33);bx(G,.06,.1,.02,'#222',s*.17,1.84,.34);bx(G,.04,.05,.02,'#fff',s*.17+.025,1.9,.35);bx(G,.12,.05,.02,'#ffa3b8',s*.25,1.7,.32);
+bx(G,.08,.4,.5,hr,s*.39,1.95,0);bx(G,.1,.3,.12,hr,s*.33,1.98,.32)});
+bx(G,.1,.03,.02,'#c0506a',0,1.68,.32);
+bx(G,.76,.22,.68,hr,0,2.25,0);bx(G,.76,.55,.16,hr,0,2,-.33);bx(G,.72,.14,.1,hr,0,2.12,.33);
+if(l.hs==1)[-1,1].forEach(s=>{sp(G,.14,hr,s*.5,2.05,-.1);bx(G,.14,.55,.14,hr,s*.5,1.7,-.1)});
+if(l.hs==2){sp(G,.16,hr,0,2.2,-.45);bx(G,.16,.6,.16,hr,0,1.85,-.5)}
+if(l.hs==3){bx(G,.76,1,.16,hr,0,1.6,-.33);[-1,1].forEach(s=>bx(G,.08,.8,.3,hr,s*.39,1.55,-.1))}
+if(l.ac==1){[-1,1].forEach(s=>bx(G,.26,.22,.03,'#223',s*.17,1.85,.35,GL));bx(G,.06,.03,.03,'#223',0,1.88,.35)}
+if(l.ac==2)[-1,1].forEach(s=>A(G,new THREE.Mesh(new THREE.ConeGeometry(.14,.3,4),M(hr)),s*.25,2.5,0));
+if(l.ac==3){sp(G,.09,'#ff5c8a',.26,2.33,.3);sp(G,.09,'#ff5c8a',.4,2.33,.3);sp(G,.06,'#e0356b',.33,2.33,.32)}
+u.gg=bx(G,.74,.2,.07,'#8cf',0,1.86,.36,GL);u.gg.visible=false;u.mask=bx(G,.46,.22,.07,'#bde',0,1.65,.34);u.mask.visible=false;return G}
+function tex(c1,c2){const v=document.createElement('canvas');v.width=v.height=64;const c=v.getContext('2d');c.fillStyle=c1;c.fillRect(0,0,64,64);c.fillStyle=c2;c.fillRect(0,0,32,32);c.fillRect(32,32,32,32);c.strokeStyle='rgba(0,0,0,.25)';c.strokeRect(0,0,64,64);const t=new THREE.CanvasTexture(v);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(10,6);t.magFilter=THREE.NearestFilter;return t}
+const DY=[],DR=[],CL=[],RG=[];
+function o3(o,G){const[id,x,y,w,h,c]=o,W=w/16,D=h/16,P=new THREE.Group(),U=P.userData;U.id=id;P.position.set((x+w/2)/16,0,(y+h/2)/16);G.add(P);DY.push(P);
+if(!c){const ch=mk(NP[id],id!='ani');ch.scale.setScalar(.95);P.add(ch);U.npc=ch;U.mark=sp(P,.2,'#ffcc33',0,2.9,0,{emissive:'#ffcc33'});return}
+switch(id){
+case 'apd':bx(P,W,2.4,D,c,0,1.2,0);bx(P,.05,2.2,.05,'#789',0,1.2,D/2);bx(P,.5,.4,.05,'#3a7bd5',-.4,2,D/2+.02);bx(P,.4,.5,.05,'#fff',.4,1.8,D/2+.02);break;
+case 'apar':cy(P,.28,.28,1,c,0,.7,0);cy(P,.1,.1,.3,'#222',0,1.35,0);bx(P,.08,.5,.08,'#222',.3,1,0);break;
+case 'p3k':bx(P,W,.9,.25,c,0,1.6,0);bx(P,.1,.5,.02,'#d32f2f',0,1.6,.14);bx(P,.5,.1,.02,'#d32f2f',0,1.6,.14);break;
+case 'poster':bx(P,W,1.4,.15,c,0,1.7,0);cy(P,.25,.25,.05,'#d32f2f',-.7,1.7,.1).rotation.x=1.57;bx(P,.5,.5,.03,'#ffd54f',0,1.7,.1);bx(P,.4,.5,.03,'#2979ff',.7,1.7,.1);break;
+case 'koh':cy(P,.3,.3,.8,'#eceff1',0,.4,0);cy(P,.15,.15,.15,'#222',0,.9,0);cy(P,.31,.31,.2,'#e53935',0,.4,0);break;
+case 'metanol':bx(P,.8,1,.5,'#1e88e5',0,.5,0);bx(P,.3,.2,.1,'#0d47a1',.2,1.1,0);bx(P,.4,.4,.02,'#fff',0,.5,.26);bx(P,.15,.15,.02,'#e53935',0,.5,.27);break;
+case 'minyak':cy(P,.8,.8,1.8,c,0,.9,0);[.3,.9,1.5].forEach(q=>cy(P,.82,.82,.08,'#3e2a10',0,q,0));cy(P,.5,.5,.02,'#ffcc33',0,1.81,0,{emissive:'#a60'});break;
+case 'alat':bx(P,W,1.6,D,c,0,.8,0);bx(P,W+.1,.08,D+.1,'#5d4037',0,1.62,0);[['#99eeff',-.8],['#f9a',0],['#ffeb3b',.8]].forEach(q=>cy(P,.15,.15,.4,q[0],q[1],1.85,0,GL));break;
+case 'timbang':{bx(P,W+.2,.7,D+.2,'#90a4ae',0,.35,0);bx(P,W,.2,D,'#37474f',0,.8,0);bx(P,.9,.06,.9,'#cfd8dc',0,.95,-.05);U.cv=document.createElement('canvas');U.cv.width=64;U.cv.height=32;U.tx=new THREE.CanvasTexture(U.cv);U.kg=-1;A(P,new THREE.Mesh(new THREE.PlaneGeometry(.8,.35),new THREE.MeshBasicMaterial({map:U.tx})),0,.8,D/2+.01)}break;
+case 'ukur':bx(P,W+.3,.7,D,'#90a4ae',0,.35,0);cy(P,.28,.28,1.1,'#cfe9ff',0,1.25,0,GL);U.liq=cy(P,.22,.22,.7,'#ffd54f',0,1.05,0,{emissive:'#a80'});break;
+case 'reaktor':cy(P,1.05,1.05,2,'#607d8b',0,1.3,0);U.liq=cy(P,.88,.88,1.2,'#e0b040',0,1.4,0,{emissive:'#430'});bx(P,.9,.6,.9,'#37474f',0,2.6,0);U.stir=cy(P,.05,.05,1.9,'#cfd8dc',0,1.7,0);U.heat=bx(P,1.8,.3,1.8,'#4e342e',0,.15,0);[-.8,.8].forEach(q=>bx(P,.2,.3,.2,'#546e7a',q,.15,.8));sp(P,.2,'#fff',1.1,2.1,.8);break;
+case 'corong':cy(P,.75,.12,1.4,'#bde5ff',0,2.1,0,GL);cy(P,.65,.4,.7,'#e0b040',0,2.45,0,{emissive:'#430'});U.low=cy(P,.35,.12,.7,'#8d5a1f',0,1.75,0);cy(P,.05,.05,.7,'#546e7a',0,1.1,0);bx(P,.1,2.4,.1,'#455a64',0,1.2,-.7);bx(P,1.4,.1,1.3,'#455a64',0,.05,-.2);break;
+case 'vakum':bx(P,W,.9,D,'#37474f',0,.45,0);U.liq=sp(P,.4,'#d8c27a',0,1.35,0);sp(P,.5,'#cfeaff',0,1.4,0,GL);cy(P,.07,.07,1,'#90a4ae',.6,1.5,0);bx(P,.6,.5,.5,'#455a64',W/2-.4,1.15,-.3);break;
+case 'cuci':bx(P,W,.9,D,c,0,.45,0);bx(P,W-.3,.05,D-.3,'#4fc3f7',0,.92,0,{emissive:'#157',roughness:.1});cy(P,.06,.06,.7,'#90a4ae',W/2-.3,1.3,-.3);break;
+case 't1':case 't2':case 't3':case 't4':bx(P,W,.9,D,'#eceff1',0,.45,0);
+if(id=='t1')cy(P,.2,.2,.5,'#99eeff',0,1.15,0,GL);if(id=='t2')cy(P,.08,.08,1,'#cfe9ff',0,1.4,0,GL);if(id=='t3'){cy(P,.3,.3,.15,'#555',0,.97,0);U.fl=cy(P,.02,.12,.4,'#ff9800',0,1.2,0,{emissive:'#f80'})}if(id=='t4'){cy(P,.06,.06,1.2,'#cfe9ff',-.3,1.5,0,GL);cy(P,.2,.2,.4,'#ce93d8',-.3,1.0,0,GL)}
+U.lamp=sp(P,.12,'#f44',W/2-.25,1,D/2-.15,{emissive:'#f44'});break;
+case 'genset':bx(P,W,1.1,D,c,0,.65,0);for(let i=0;i<4;i++)bx(P,W-.4,.05,.02,'#0004',0,.4+i*.2,D/2+.01);cy(P,.1,.1,.8,'#555',W/2-.3,1.5,0);U.bulb=sp(P,.25,'#555',-.6,1.5,0);U.pl=new THREE.PointLight('#fff59d',0,9);U.pl.position.set(-.6,2,0);P.add(U.pl);U.sm=[0,1,2].map(i=>sp(P,.3,'#999',W/2-.3,2,0,{transparent:true,opacity:.5}));break;
+case 'truk':cy(P,.72,.72,2.3,'#eceff1',.55,1.2,0).rotation.z=1.57;cy(P,.74,.74,.6,'#43a047',.55,1.2,0).rotation.z=1.57;bx(P,1.1,1.2,D,'#1e88e5',-1.2,1,0);bx(P,.05,.45,D-.3,'#bde',-1.76,1.2,0);[-1.2,-.1,1].forEach(q=>[-1,1].forEach(s=>cy(P,.35,.35,.25,'#111',q,.35,s*D/2).rotation.x=1.57));break;
+case 'papan':[-1,1].forEach(s=>bx(P,.15,2.2,.15,'#5d4037',s*(W/2-.3),1.1,0));bx(P,W,1.3,.15,c,0,2.1,0);sp(P,.3,'#43a047',-.6,2.1,.1);sp(P,.3,'#fdd835',.6,2.1,.1,{emissive:'#a80'});bx(P,1.3,.1,.02,'#333',0,1.7,.09);break;
+default:bx(P,W,1.2,D,c,0,.6,0)}}
+function room(r){const m=RM[r],G=new THREE.Group();G.visible=false;
+const fl=A(G,new THREE.Mesh(new THREE.PlaneGeometry(20,12),M(0xffffff,{map:tex(m.fl[0],m.fl[1])})),10,0,6);fl.rotation.x=-1.5708;
+if(r<3){bx(G,20,4,.3,m.wl,10,2,1.85);bx(G,20,.3,.35,'#111',10,.15,2);[-.15,20.15].forEach(x=>{bx(G,.3,4,3.2,m.wl,x,2,3.6);bx(G,.3,4,4,m.wl,x,2,10);bx(G,.3,1,2.8,m.wl,x,3.5,6.6)})}
+const dm=M('#ffcc33',{emissive:'#ffcc33'});DR.push(dm);[0,20].forEach(x=>[5.2,8].forEach(z=>A(G,new THREE.Mesh(new THREE.BoxGeometry(.4,3,.15),dm),x,1.5,z)));
+const lt=(c,i)=>{const p=new THREE.PointLight(c,i,18);return p};
+if(r<3){G.add(new THREE.AmbientLight(0xffffff,.65));const d=new THREE.DirectionalLight(0xffffff,.7);d.position.set(6,12,12);d.target.position.set(10,0,6);G.add(d,d.target);d.castShadow=true;const s=d.shadow.camera;s.left=s.bottom=-16;s.right=s.top=16;s.far=40;d.shadow.mapSize.set(1024,1024);const p=lt(r==0?'#ffcf80':'#ffffff',.8);p.position.set(10,3.6,5);G.add(p)}
+if(r==0){bx(G,2.6,1.7,.1,'#9fd8ff',3,2.4,2.05,{emissive:'#9fd8ff',emissiveIntensity:.8});bx(G,.1,1.7,.12,'#fff',3,2.4,2.06);[[18.2,.7,9.6],[16.8,.55,10.2],[18.2,1.6,9.6]].forEach(q=>bx(G,1.2,1.1,1.2,'#a0713a',q[0],q[1],q[2]));bx(G,20,.02,.3,'#fbc02d',10,.02,11.8)}
+if(r==1){cy(G,.2,.2,20,'#8fa3b0',10,3.3,2.2).rotation.z=1.5708;[3,9,15].forEach(x=>cy(G,.26,.26,.3,'#556',x,3.3,2.2).rotation.z=1.5708);cy(G,.15,.15,1,'#8fa3b0',18,2.8,2.2);bx(G,20,.02,.3,'#fbc02d',10,.02,11.8)}
+if(r==2){bx(G,5,1.5,.1,'#1b4332',9,2.7,2.05);bx(G,3,.05,.02,'#fff',8.5,2.9,2.11);bx(G,4,.05,.02,'#fff',9,2.6,2.11);cy(G,.4,.4,.1,'#fff',16,3,2.05).rotation.x=1.57;bx(G,.5,.5,.05,'#2e7d32',3,2.6,2.05)}
+if(r==3){fl.material.map=null;fl.material.color.set('#6fa63a');G.add(new THREE.HemisphereLight('#bfe6ff','#6a9a4a',.9));const d=new THREE.DirectionalLight('#fff4d0',1.1);d.position.set(6,14,10);d.target.position.set(10,0,6);G.add(d,d.target);d.castShadow=true;const s=d.shadow.camera;s.left=s.bottom=-16;s.right=s.top=16;s.far=40;
+bx(G,20,.05,2,'#555',10,.03,11);for(let i=0;i<7;i++)bx(G,1.4,.02,.12,'#eee',i*3+1.5,.06,11);
+[1,5,9,14,18].forEach(x=>{cy(G,.2,.25,2,'#5d3a1a',x,1,2.4);const k=A(G,new THREE.Mesh(new THREE.ConeGeometry(1,2.6,8),M('#2e7d32')),x,3.2,2.4)});
+for(let x=0;x<20;x+=1)bx(G,.1,.8,.1,'#8d6e63',x,.4,2.9);bx(G,20,.1,.1,'#a1887f',10,.7,2.9);
+for(let i=0;i<4;i++){const q=new THREE.Group();[0,.8,1.5].forEach(o=>sp(q,.8-o*.15,'#fff',o,0,0,{emissive:'#ccc'}));q.position.set(i*7,8+i%2,-2);G.add(q);CL.push(q)}}
+G.add(...[]);o_(r,G);G.traverse(q=>{if(q.isMesh){q.castShadow=true;q.receiveShadow=true}});return G}
+function o_(r,G){RM[r].o.forEach(o=>o3(o,G))}
+RM.forEach((_,i)=>{RG[i]=room(i);sc.add(RG[i])});
+let PL,pk,lr=-1,pp=[0,0],snap=1,ln='';const cp=new THREE.Vector3();
+function draw(){const t=fr;
+const k=Object.values(L).join();if(k!=pk){pk=k;if(PL)sc.remove(PL);PL=mk(L);PL.traverse(q=>{if(q.isMesh)q.castShadow=true});sc.add(PL)}
+if(lr!=S.r){RG.forEach((q,i)=>q.visible=i==S.r);lr=S.r;snap=1;const c=S.r==3?'#7cc6f5':'#171a33';sc.background=new THREE.Color(c);sc.fog=new THREE.Fog(S.r==3?'#bfe6ff':c,30,70)}
+const px=(S.x+6)/16,pz=(S.y+17)/16,dx=px-pp[0],dz=pz-pp[1],mv=Math.abs(dx)+Math.abs(dz)>.002&&Math.abs(dx)<1;pp=[px,pz];
+PL.position.set(px,0,pz);if(mv)PL.rotation.y=Math.atan2(dx,dz);
+const u=PL.userData,sw=mv?Math.sin(t*.35)*.7:0;u.lL.rotation.x=sw;u.lR.rotation.x=-sw;u.aL.rotation.x=-sw;u.aR.rotation.x=sw;PL.position.y=mv?Math.abs(Math.sin(t*.35))*.06:0;
+u.coat.visible=!!S.a.coat||L.os==0;u.gl.forEach(q=>q.visible=!!S.a.gl);u.gg.visible=!!S.a.gg;u.mask.visible=!!S.a.mask;
+const cx=Math.max(5,Math.min(15,px));if(go)cp.set(cx,6.4,pz+7.4);else{cp.set(px+.2,2.3,pz+4.3);PL.rotation.y=t*.02}if(snap){cam.position.copy(cp);snap=0}else cam.position.lerp(cp,.1);if(go)cam.lookAt(cx,1,pz-.6);else cam.lookAt(px+1.1,1.4,pz);
+const pu=.5+Math.sin(t/12)*.4;DR.forEach(m=>m.emissiveIntensity=pu);CL.forEach((q,i)=>q.position.x=((t/25+i*7)%28)-4);
+DY.forEach(P=>{const U=P.userData,id=U.id;P.visible=go||!U.npc;
+if(U.npc){U.npc.position.y=Math.sin(t/20)*.03;U.mark.visible=(id=='budi'&&!S.budi)||(id=='sari'&&S.inv.bio&&S.m==4)||(id=='ani'&&S.m==5);U.mark.position.y=2.9+Math.sin(t/8)*.12}
+if(id=='reaktor'){U.stir.rotation.y+=S.stir?.5:0;U.stir.position.x=S.stir?Math.sin(t)*.03:0;U.liq.material.color.set(S.st>=8?'#d9a83a':S.st>=4?'#9a6a20':'#e0b040');U.liq.scale.y=S.stir?1+Math.sin(t/3)*.05:1;U.heat.material.emissive.set((S.st==3||S.st==6)?((t>>3)&1?'#ff3d00':'#aa2200'):'#000')}
+if(id=='corong')U.low.visible=S.st==5||S.st==8;if(id=='vakum')U.liq.material.color.set(S.st>=11?'#f2c94c':'#d8c27a');
+if(id=='ukur')U.liq.visible=S.st>=2;
+if(id=='timbang'&&U.kg!=S.kg){U.kg=S.kg;const c=U.cv.getContext('2d');c.fillStyle='#0b2e13';c.fillRect(0,0,64,32);c.fillStyle='#69f0ae';c.font='20px monospace';c.fillText(S.kg.toFixed(1),6,24);U.tx.needsUpdate=true}
+if(U.lamp){const c=S.t[id]?'#4caf50':'#f44';U.lamp.material.color.set(c);U.lamp.material.emissive.set(c)}
+if(id=='t3')U.fl.scale.y=1+Math.sin(t/3)*.3;
+if(id=='genset'){const on=S.gs!=null;U.bulb.material.color.set(on?'#fff59d':'#555');U.bulb.material.emissive.set(on?'#fff59d':'#000');U.pl.intensity=on?1.4:0;U.sm.forEach((s,i)=>{const f=(t/40+i/3)%1;s.visible=on;s.position.y=1.9+f*1.6;s.scale.setScalar(.5+f);s.material.opacity=.5*(1-f)})}});
+const o=near(),nt=go&&o?o[6]+' — tekan E / AKSI':'';if(nt!=ln){ln=nt;nl.style.display=nt?'block':'none';nl.textContent=nt}
+rd.render(sc,cam)}
+cre();loop();
+</script></body></html>
